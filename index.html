@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#3f5a4c">
+<meta name="description" content="Inventario multiuso para el hogar y pequeños negocios: stock, precios, ventas y estadísticas. Funciona sin backend y guarda los datos en tu navegador.">
+<meta property="og:title" content="Inventario Multiuso">
+<meta property="og:description" content="Inventario para el hogar y pequeños negocios, con datos guardados en tu navegador.">
+<meta property="og:type" content="website">
 <title>Inventario Multiuso</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -69,7 +74,7 @@
     <div id="panel-ine" class="panel-ine"></div>
 
     <div class="botones-panel">
-      <button class="boton-accion" id="btn-actualizar-ine" onclick="actualizarINE()">🔄 Actualizar datos INE</button>
+      <button class="boton-accion" id="btn-actualizar-ine" onclick="actualizarINE()">🔄 Recargar datos INE</button>
       <button class="boton-accion secundario" id="btn-inflacion" onclick="abrirModalInflacion()">📈 Aplicar inflación a mis precios</button>
       <button class="boton-accion oculto" id="btn-deshacer" onclick="deshacerInflacion()">↩️ Deshacer último ajuste</button>
     </div>
@@ -472,6 +477,7 @@
 <!-- Área de impresión (PDF) -->
 <div id="areaImpresion" class="oculto"></div>
 
+<script src="js/config.js"></script>
 <script src="js/ine_ipc.js"></script>
 <script src="js/datos.js"></script>
 <script src="js/nucleo.js"></script>

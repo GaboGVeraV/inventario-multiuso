@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Caché del scraper del INE (se regenera sola)
+datos/_cache/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/

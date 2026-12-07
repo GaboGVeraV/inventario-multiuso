@@ -8,30 +8,38 @@ Aplicación web estática con dos modalidades:
   trazables** (entrada / salida / ajuste / merma / devolución), ventas y
   **estadísticas comerciales** calculadas con tus datos reales.
 
-Funciona 100% offline en el navegador: los datos se guardan en el propio
-dispositivo (localStorage). No requiere instalación, servidor ni conexión a
-internet para usarla (el servidor local solo habilita la actualización de los
-datos del INE).
+El inventario se guarda en el propio dispositivo (localStorage): la app **no
+necesita backend para funcionar**. El backend es opcional y sirve para
+actualizar los datos oficiales del INE desde internet; sin él, el sitio usa
+los últimos datos incluidos en `js/ine_ipc.js`.
 
 ## Cómo usar
 
-**Opción A (simple):** abrí `index.html` con tu navegador (doble clic). No
-necesita instalación ni servidor; funciona 100% offline con los últimos datos
-del INE guardados en `js/ine_ipc.js`.
+**Opción A (sitio estático):** abrí `index.html` con tu navegador (doble clic)
+o publicá la carpeta en GitHub Pages. Funciona sin servidor con los últimos
+datos del INE incluidos. El botón **🔄 Recargar datos INE** vuelve a leer el
+JSON publicado; para actualizarlo desde el INE hay que ejecutar el scraper y
+volver a publicar.
 
-**Opción B (con datos en vivo del INE):** desde una terminal:
+**Opción B (local con backend):** desde una terminal:
 
 ```bash
-python3 iniciar.py
+python3 server.py
 ```
 
-y abrí **http://localhost:8000**. Con esto además funciona el botón
-**🔄 Actualizar datos INE** de la pestaña Precios (máximo una descarga por
-hora por cortesía con los servidores del INE; el botón fuerza el refresco).
-En el celular de la misma red entrás con `http://<IP-de-esta-pc>:8000`.
+y abrí **http://localhost:8000**. Con esto funciona el botón
+**🔄 Recargar datos INE** de la pestaña Precios: consulta el INE y actualiza
+los datos (caché de la API: 1 hora; descarga de los xlsx: 24 horas; mínimo de
+60 segundos entre pedidos, por cortesía con los servidores del INE). En el celular de la misma
+red entrás con `http://<IP-de-esta-pc>:8000`.
 
-Para refrescar los datos sin servidor: `python3 scraper.py`
+También podés usar `python3 iniciar.py` (es un alias compatible).
+
+Para refrescar los datos sin levantar el servidor: `python3 scraper.py`
 (`--forzar` para ignorar la caché, `--offline` para no tocar internet).
+
+**Opción C (online con backend):** desplegá el proyecto en Render; el sitio y
+la API `/api/ine/ipc` quedan en el mismo dominio. Ver **Publicar en línea**.
 
 ## Empezar
 
@@ -122,7 +130,7 @@ Para refrescar los datos sin servidor: `python3 scraper.py`
 
 | Fuente | Uso | Límites |
 |---|---|---|
-| **INE** (https://www.ine.gob.bo/index.php/graficos-ipc/) | Única fuente de **inflación oficial**. `scraper.py` descarga los xlsx oficiales y `iniciar.py` los sirve. | El INE publica índices y variaciones porcentuales, **no precios**: por eso los precios de tu inventario los cargás vos y el ajuste por inflación se etiqueta siempre como *estimado con variación oficial*. |
+| **INE** (https://www.ine.gob.bo/index.php/graficos-ipc/) | Única fuente de **inflación oficial**. `scraper.py` descarga los xlsx oficiales y `server.py` los sirve. | El INE publica índices y variaciones porcentuales, **no precios**: por eso los precios de tu inventario los cargás vos y el ajuste por inflación se etiqueta siempre como *estimado con variación oficial*. |
 | **Tus registros y tu historial** | Evolución de tus precios y tu canasta personal. | Es tu propia historia; no representa al mercado. |
 | **Observaciones de mercado (muestra)** | Precios que observás en comercios, con fuente, ciudad y fecha; comparables por unidad base (kg/l/un) tras homologar la presentación con un factor. | Muestra parcial y no representativa; nunca se presenta como IPC ni como inflación oficial. Se avisa si una observación tiene más de 30 días. |
 
@@ -150,20 +158,78 @@ Verificada en navegador real (Firefox) en **320×568, 390×844, 768×1024,
 - Tablet y escritorio: productos en grilla automática de 1/2/3 columnas; las
   tablas amplias usan scroll interno.
 
+## Publicar en línea
+
+### GitHub Pages (solo estático)
+
+1. Subí el contenido de esta carpeta a la **raíz** del repositorio (no dentro de
+   otra carpeta): `index.html`, `css/`, `js/`, `datos/`, etc.
+2. En GitHub: **Settings → Pages → Build and deployment**.
+3. Origen: **Deploy from a branch** · Rama: `main` · Carpeta: `/ (root)`.
+4. Guardá y esperá la publicación. La URL queda como
+   `https://<usuario>.github.io/<repositorio>/`.
+
+El sitio funciona sin backend con los datos del INE incluidos. El botón
+**Recargar datos INE** solo vuelve a leer el JSON publicado.
+
+### Render (sitio + backend)
+
+1. Subí el proyecto a GitHub.
+2. En Render: **New → Web Service** y elegí el repositorio.
+3. Render detecta `render.yaml`; si no, usá:
+   - Runtime: **Python 3**
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `python3 server.py`
+4. Health check: `/api/health`.
+5. La URL queda como `https://<servicio>.onrender.com`.
+
+Con el backend, el botón **Recargar datos INE** consulta el INE de verdad.
+El plan gratuito de Render duerme el servicio tras un rato de inactividad
+(la primera visita puede tardar) y el disco es efímero: si se reinicia, vuelve
+a los datos incluidos en `datos/ine_ipc.json`.
+
+### Frontend en Pages + backend en Render
+
+Si querés el frontend en GitHub Pages y el backend aparte:
+
+1. Publicá el backend en Render.
+2. En `js/config.js` poné la URL del backend, por ejemplo:
+   ```js
+   window.MU_CONFIG = { apiBase: 'https://inventario-multiuso.onrender.com' };
+   ```
+3. Volvé a publicar el frontend. El backend ya permite CORS para este uso.
+
+### Actualizar los datos del INE antes de publicar
+
+```bash
+python3 scraper.py --forzar   # descarga y regenera datos/ine_ipc.json + js/ine_ipc.js
+```
+
+Después hacé commit y push (o volvé a desplegar). La app sigue funcionando
+aunque el INE esté caído: usa los últimos datos guardados.
+
 ## Estructura
 
 ```
-inventario-app/
+Mejorado/
 ├── index.html          # estructura (modalidad hogar + modalidad negocio)
-├── iniciar.py          # servidor local + API /api/ine-ipc
+├── server.py           # servidor web + API /api/ine/ipc (Render/local)
+├── iniciar.py          # alias compatible de server.py
 ├── scraper.py          # descarga y parsea las tablas oficiales del INE
+├── render.yaml         # despliegue en Render
+├── Dockerfile          # despliegue alternativo (VPS, Fly, Railway)
+├── Procfile            # despliegue alternativo (Railway/Heroku)
+├── requirements.txt    # sin dependencias externas
+├── favicon.svg
+├── .nojekyll           # evita el procesado de Jekyll en GitHub Pages
 ├── INFORME.md          # informe de implementación y pruebas
 ├── datos/
 │   ├── ine_ipc.json    # últimos datos del INE (caché del scraper)
-│   └── _cache/         # xlsx descargados (reutilizados 24 h)
+│   └── _cache/         # xlsx descargados (se regenera; no se publica)
 ├── css/
 │   └── estilos.css     # estilos (identidad salvia + impresión)
 └── js/
+    ├── config.js       # URL del backend si el frontend va aparte
     ├── ine_ipc.js      # window.INE_IPC (generado por scraper.py)
     ├── datos.js        # catálogo inicial doméstico y mapeo → INE
     ├── nucleo.js       # núcleo MU: almacenamiento, modo, utilidades
@@ -195,12 +261,27 @@ inventario-app/
   recortan a un tope razonable (2000 precios, 800 cambios de stock).
 - **Una sola persona a la vez**: la app está pensada para uso individual en un
   dispositivo; no maneja usuarios, permisos ni concurrencia.
+- **El backend no guarda tu inventario**: solo sirve la app y actualiza los
+  datos públicos del INE. Los productos, ventas y movimientos nunca salen del
+  navegador.
 
-## Pruebas
+## Pruebas de esta publicación
 
-- `verificar.py` (auditoría estática): estructura, paleta, IDs, integración
-  entre módulos, reglas de negocio escritas en código y documentación.
-- `navegador.py` (suite E2E con Firefox real vía Marionette): recorre ambas
-  modalidades, trazabilidad de movimientos, estadísticas, precios de mercado,
-  separación de modalidades, persistencia tras recarga, seguridad XSS y las
-  5 resoluciones. Detalle en `INFORME.md`.
+- **Backend**: `python3 server.py` levanta el sitio y la API; `/api/health`
+  devuelve el período y la fecha de descarga; `/api/ine/ipc` sirve los datos;
+  `?refresh=1` actualiza desde el INE (con caché de 24 h del scraper y un
+  mínimo de 60 s entre pedidos) y devuelve los últimos datos guardados si el
+  INE no responde.
+- **Frontend con backend**: en Firefox real (Marionette) el botón
+  **Recargar datos INE** actualizó el período 2026-11 y mostró la alerta de
+  actualización desde el backend.
+- **Frontend estático**: servido solo con `python3 -m http.server` (sin API),
+  el mismo botón cayó al JSON publicado y mostró el aviso de sitio estático.
+- **Responsividad**: sin desborde horizontal en 320×568, 390×844 y
+  768×1024, en las vistas de Inicio, Precios e Informe del hogar y en
+  Inicio, Productos, Movimientos, Estadísticas y Precios del negocio.
+- **XSS del informe**: los nombres de productos de «precios pendientes» y de
+  la lista de compras ahora se escapan antes de insertarse en el área de
+  impresión.
+- Los scripts `verificar.py`/`navegador.py` del informe original no están
+  incluidos en esta carpeta; el detalle histórico queda en `INFORME.md`.

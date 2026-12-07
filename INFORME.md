@@ -196,26 +196,58 @@ internos en lugar de nombres).
 
 ```bash
 # Offline (doble clic): abrir index.html
-# Con servidor local (habilita Actualizar datos INE):
-python3 iniciar.py          # → http://localhost:8000
+# Con backend local (sirve la app y actualiza el INE):
+python3 server.py           # → http://localhost:8000
+python3 iniciar.py          # alias compatible
 # Actualizar los datos oficiales del INE:
 python3 scraper.py          # --forzar / --offline
-# Pruebas (desde la carpeta de pruebas con verificar.py y navegador.py):
-python3 verificar.py        # auditoría estática
-python3 navegador.py        # suite E2E con Firefox (puerto 2828, headless)
+# API:
+curl http://localhost:8000/api/health
+curl 'http://localhost:8000/api/ine/ipc?refresh=1'
 ```
 
 ## 6. Git
 
-El proyecto quedó inicializado como repositorio Git local con un commit
-limpio y un `.gitignore` (cachés y perfiles de prueba). Para publicarlo en
-GitHub como **Inventario Multiuso**:
+El proyecto quedó copiado en `/home/gabovera/Python/Mejorado` como carpeta
+autónoma, con el sitio en la raíz y un `.gitignore` para cachés de Python y
+del scraper. Para publicarlo en GitHub:
 
 ```bash
-cd /home/gabrielvera/PYTHON/inventario-app
-git remote add origin https://github.com/<tu-usuario>/inventario-multiuso.git
+cd /home/gabovera/Python/Mejorado
+git init -b main
+git add .
+git commit -m "Inventario Multiuso: sitio estático + backend INE"
+git remote add origin https://github.com/GaboGVeraV/inventario-multiuso.git
 git push -u origin main
 ```
 
 (esta máquina no tiene credenciales ni `gh` configurado; el push requiere
 autenticación del propietario).
+
+## 7. Publicación web (diciembre 2026)
+
+Cambios realizados para publicar la app:
+
+- **Sitio en la raíz**: `index.html`, `css/`, `js/` y `datos/` quedaron al
+  mismo nivel para que GitHub Pages los sirva con la opción `/ (root)`.
+- **Backend opcional** (`server.py`): sirve el sitio y expone
+  `/api/ine/ipc` (caché de 1 h, refresco forzado con mínimo de 60 s) y
+  `/api/health`. Incluye `render.yaml`, `Dockerfile`, `Procfile` y
+  `requirements.txt` (sin dependencias externas).
+- **Modo dual del botón INE**: usa la API si existe; si el sitio es estático,
+  recarga `datos/ine_ipc.json`. Si el frontend va en Pages y el backend en
+  Render, se configura `js/config.js`.
+- **Datos del INE actualizados** con `scraper.py --forzar`: período
+  **2026-11**, publicación diciembre de 2026, 397 productos y 12 divisiones.
+- **Corrección de seguridad**: el informe PDF insertaba nombres de productos
+  sin escapar en «precios pendientes» y en la lista de compras; ahora usa
+  `escaparHTML()` en ambos casos.
+- **Limpieza**: se excluyeron `__pycache__/` y `datos/_cache/` (caché
+  regenerable del scraper) y se agregaron `favicon.svg`, `.nojekyll`,
+  metadatos de descripción y Open Graph.
+- **Verificación**: backend probado con `curl` (`/api/health`,
+  `/api/ine/ipc`, refresco); frontend probado en Firefox real vía Marionette
+  con y sin API; botón INE probado en ambos modos; sin desborde horizontal en
+  320×568, 390×844 y 768×1024 en las vistas principales de hogar y negocio.
+  Los scripts `verificar.py`/`navegador.py` del informe original no forman
+  parte de esta carpeta de publicación.

@@ -487,8 +487,8 @@ function renderPanelINE() {
     panel.className = 'panel-ine';
     panel.innerHTML = `<h3>📉 IPC del INE</h3>
       <p class="vacio">Aún no hay datos oficiales cargados.</p>
-      <p class="ine-pie">Para tener datos en vivo: ejecutá <b>python3 iniciar.py</b> y abrí la app desde
-      <b>http://localhost:8000</b>, o corré <b>python3 scraper.py</b>.</p>`;
+      <p class="ine-pie">El sitio incluye los últimos datos publicados en <b>js/ine_ipc.js</b>.
+      Para actualizarlos, ejecutá <b>python3 scraper.py</b> y volvé a publicar.</p>`;
     return;
   }
   const g = d.general || {};
@@ -607,22 +607,47 @@ function renderTablaVariaciones() {
 function actualizarINE() {
   const btn = document.getElementById('btn-actualizar-ine');
   btn.disabled = true;
-  btn.textContent = '⏳ Consultando INE…';
-  fetch('/api/ine/ipc?refresh=1')
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(d => {
+  btn.textContent = '⏳ Consultando el INE…';
+
+  // Si hay backend (mismo origen o js/config.js) se pide el dato actualizado.
+  // Si el sitio es estático, se recarga el JSON publicado como respaldo.
+  const cfg = window.MU_CONFIG || {};
+  const base = String(cfg.apiBase || '').replace(/\/+$/, '');
+  const urlApi = base + '/api/ine/ipc?refresh=1';
+  const urlJson = 'datos/ine_ipc.json?ts=' + Date.now();
+
+  const leer = (url) => {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 90000) : null;
+    return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => { if (d.error) throw new Error(d.error); return d; })
+      .finally(() => { if (timer) clearTimeout(timer); });
+  };
+
+  leer(urlApi)
+    .then(d => ({ d, desdeApi: true }))
+    .catch(() => leer(urlJson).then(d => ({ d, desdeApi: false })))
+    .then(({ d, desdeApi }) => {
       window.INE_IPC = d;
       renderPrecios();
-      alert('✅ Datos INE actualizados. Último periodo: ' + (d.ultimo_periodo || '—') + '.');
+      const nota = d.aviso
+        ? '\n\n⚠️ ' + d.aviso
+        : desdeApi
+          ? '\n\nActualizados desde el INE por el backend.'
+          : '\n\nSitio estático: se usó el archivo publicado. Para actualizarlos desde el INE, ' +
+            'usá el backend o ejecutá python3 scraper.py y volvé a publicar.';
+      alert('✅ Datos del INE cargados. Último periodo: ' + (d.ultimo_periodo || '—') + '.\n' +
+            'Descarga: ' + (d.fecha_descarga || '—') + '.' + nota);
     })
     .catch(() => {
-      alert('No se pudo actualizar en vivo.\n\nPara tener datos en tiempo real:\n' +
-            '1) Ejecutá: python3 iniciar.py\n2) Abrí la app en http://localhost:8000\n\n' +
-            'Si abriste index.html directo, igual funcionan los últimos datos guardados en js/ine_ipc.js.');
+      alert('No se pudieron recargar los datos del INE.\n\n' +
+            'La app sigue funcionando con los últimos datos incluidos en js/ine_ipc.js.\n' +
+            'Para actualizarlos, usá el backend o ejecutá python3 scraper.py y volvé a publicar.');
     })
     .finally(() => {
       btn.disabled = false;
-      btn.textContent = '🔄 Actualizar datos INE';
+      btn.textContent = '🔄 Recargar datos INE';
     });
 }
 
@@ -645,7 +670,7 @@ function cambiosInflacion() {
 
 function abrirModalInflacion() {
   const d = ineDatos();
-  if (!d || d.error) { alert('No hay datos del INE cargados todavía. Usá "Actualizar datos INE".'); return; }
+  if (!d || d.error) { alert('No hay datos del INE cargados todavía. Usá "Recargar datos INE".'); return; }
   if (!cambiosInflacion().length) {
     alert('No hay productos con precio cargado y variación disponible del INE.\nCargá precios en los productos primero.');
     return;
@@ -754,8 +779,8 @@ function descargarPDF() {
   const resumenFinanciero = `
     <h2>💰 Resumen financiero del inventario</h2>
     <p>Valor total estimado: <b>Bs ${fmtBs(gv.total)}</b> (Alimentos: Bs ${fmtBs(valorSeccion('alimentos').total)} · Limpieza: Bs ${fmtBs(valorSeccion('limpieza').total)})</p>
-    <p>Precios cargados: ${gv.conPrecio} de ${claves.reduce((s, sec) => s + datos[sec].length, 0)} productos${gv.pendientes.length ? ' · pendientes: ' + gv.pendientes.map(x => x.p.nombre).join(', ') : ''}</p>
-    ${items.length ? `<p><strong>Lista de compras sugerida:</strong></p><ul>${items.map(i => `<li>${i.p.nombre}: ${i.cant} ${i.p.unidad} — Bs ${fmtBs(i.costo)}</li>`).join('')}</ul>
+    <p>Precios cargados: ${gv.conPrecio} de ${claves.reduce((s, sec) => s + datos[sec].length, 0)} productos${gv.pendientes.length ? ' · pendientes: ' + gv.pendientes.map(x => escaparHTML(x.p.nombre)).join(', ') : ''}</p>
+    ${items.length ? `<p><strong>Lista de compras sugerida:</strong></p><ul>${items.map(i => `<li>${escaparHTML(i.p.nombre)}: ${i.cant} ${escaparHTML(i.p.unidad)} — Bs ${fmtBs(i.costo)}</li>`).join('')}</ul>
       <p>Costo estimado de reposición: <b>Bs ${fmtBs(Math.round(costoReposicion * 100) / 100)}</b></p>` : '<p>Lista de compras: sin faltantes bajo el mínimo.</p>'}`;
 
   const resumenINE = (d && !d.error)
