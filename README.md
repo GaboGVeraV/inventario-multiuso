@@ -17,11 +17,12 @@ el respaldo publicado en `datos/ine_ipc.json` y los datos iniciales de
 ## Demo en línea
 
 - **Sitio + API (Render):** https://inventario-multiuso.onrender.com
-- **Espejo estático (GitHub Pages):** https://gabogveravera.github.io/inventario-multiuso/
+- **Sitio en GitHub Pages (frontend + API de Render):**
+  https://gabogverav.github.io/inventario-multiuso/
 
-GitHub Pages detecta que corre en un dominio `.github.io` y usa la API de
-Render para actualizar el INE; si Render está dormido o no responde, cae al
-JSON publicado. El plan gratuito de Render puede tardar en despertar.
+La copia de GitHub Pages detecta que corre en un dominio `.github.io` y usa la
+API de Render para actualizar el INE; si Render está dormido o no responde, cae
+al JSON publicado. El plan gratuito de Render puede tardar en despertar.
 
 ## Cómo usar
 
@@ -171,14 +172,14 @@ Verificada en navegador real (Firefox) en **320×568, 390×844, 768×1024,
 
 ## Publicar en línea
 
-### GitHub Pages (espejo estático)
+### GitHub Pages (frontend)
 
 1. Subí el contenido de esta carpeta a la **raíz** del repositorio (no dentro de
    otra carpeta): `index.html`, `css/`, `js/`, `datos/`, etc.
 2. En GitHub: **Settings → Pages → Build and deployment**.
 3. Origen: **Deploy from a branch** · Rama: `main` · Carpeta: `/ (root)`.
-4. Guardá y esperá la publicación. La URL queda como
-   `https://<usuario>.github.io/<repositorio>/`.
+4. Guardá y esperá la publicación. En este proyecto la URL es
+   `https://gabogverav.github.io/inventario-multiuso/`.
 
 `js/config.js` detecta el dominio `.github.io` y apunta las consultas del INE
 a `https://inventario-multiuso.onrender.com`; por eso el botón
