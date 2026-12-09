@@ -1,6 +1,6 @@
 # 🛒 Inventario Multiuso
 
-Aplicación web estática con dos modalidades:
+Aplicación web con **frontend estático** y **backend opcional**, con dos modalidades:
 
 - **🏠 Hogar**: inventario de la despensa familiar con precios en **Bs (2 decimales)**
   y estadística de inflación oficial del **INE**.
@@ -11,14 +11,25 @@ Aplicación web estática con dos modalidades:
 El inventario se guarda en el propio dispositivo (localStorage): la app **no
 necesita backend para funcionar**. El backend es opcional y sirve para
 actualizar los datos oficiales del INE desde internet; sin él, el sitio usa
-los últimos datos incluidos en `js/ine_ipc.js`.
+el respaldo publicado en `datos/ine_ipc.json` y los datos iniciales de
+`js/ine_ipc.js`.
+
+## Demo en línea
+
+- **Sitio + API (Render):** https://inventario-multiuso.onrender.com
+- **Espejo estático (GitHub Pages):** https://gabogveravera.github.io/inventario-multiuso/
+
+GitHub Pages detecta que corre en un dominio `.github.io` y usa la API de
+Render para actualizar el INE; si Render está dormido o no responde, cae al
+JSON publicado. El plan gratuito de Render puede tardar en despertar.
 
 ## Cómo usar
 
 **Opción A (sitio estático):** abrí `index.html` con tu navegador (doble clic)
 o publicá la carpeta en GitHub Pages. Funciona sin servidor con los últimos
-datos del INE incluidos. El botón **🔄 Recargar datos INE** vuelve a leer el
-JSON publicado; para actualizarlo desde el INE hay que ejecutar el scraper y
+datos del INE incluidos. En Pages, `js/config.js` usa la API de Render; si el
+backend no está disponible, el botón **🔄 Recargar datos INE** vuelve a leer el
+JSON publicado. Para actualizar ese respaldo hay que ejecutar el scraper y
 volver a publicar.
 
 **Opción B (local con backend):** desde una terminal:
@@ -38,8 +49,8 @@ También podés usar `python3 iniciar.py` (es un alias compatible).
 Para refrescar los datos sin levantar el servidor: `python3 scraper.py`
 (`--forzar` para ignorar la caché, `--offline` para no tocar internet).
 
-**Opción C (online con backend):** desplegá el proyecto en Render; el sitio y
-la API `/api/ine/ipc` quedan en el mismo dominio. Ver **Publicar en línea**.
+**Opción C (online con backend):** el proyecto está desplegado en Render; el
+sitio y la API `/api/ine/ipc` comparten dominio. Ver **Publicar en línea**.
 
 ## Empezar
 
@@ -77,7 +88,7 @@ la API `/api/ine/ipc` quedan en el mismo dominio. Ver **Publicar en línea**.
 - **📊 Informe**: estado consolidado, resumen financiero, últimos cambios de
   existencias y **descargar el PDF** (función de impresión del navegador).
 
-### 🏪 Modalidad negicio
+### 🏪 Modalidad negocio
 
 - **Inicio**: banner de estado, cajas (productos, unidades, alertas, ingresos
   30 días, inventario a costo) y **lista de alertas** derivadas de reglas fijas
@@ -160,7 +171,7 @@ Verificada en navegador real (Firefox) en **320×568, 390×844, 768×1024,
 
 ## Publicar en línea
 
-### GitHub Pages (solo estático)
+### GitHub Pages (espejo estático)
 
 1. Subí el contenido de esta carpeta a la **raíz** del repositorio (no dentro de
    otra carpeta): `index.html`, `css/`, `js/`, `datos/`, etc.
@@ -169,19 +180,21 @@ Verificada en navegador real (Firefox) en **320×568, 390×844, 768×1024,
 4. Guardá y esperá la publicación. La URL queda como
    `https://<usuario>.github.io/<repositorio>/`.
 
-El sitio funciona sin backend con los datos del INE incluidos. El botón
-**Recargar datos INE** solo vuelve a leer el JSON publicado.
+`js/config.js` detecta el dominio `.github.io` y apunta las consultas del INE
+a `https://inventario-multiuso.onrender.com`; por eso el botón
+**Recargar datos INE** también actualiza desde Pages. Si Render no responde,
+la app cae al JSON publicado.
 
 ### Render (sitio + backend)
 
 1. Subí el proyecto a GitHub.
-2. En Render: **New → Web Service** y elegí el repositorio.
-3. Render detecta `render.yaml`; si no, usá:
+2. En Render: **New → Blueprint** y elegí el repositorio; Render lee
+   `render.yaml`. También podés crear un **Web Service** manual con:
    - Runtime: **Python 3**
    - Build Command: `pip install -r requirements.txt`
    - Start Command: `python3 server.py`
-4. Health check: `/api/health`.
-5. La URL queda como `https://<servicio>.onrender.com`.
+3. Health check: `/api/health`.
+4. La URL actual es `https://inventario-multiuso.onrender.com`.
 
 Con el backend, el botón **Recargar datos INE** consulta el INE de verdad.
 El plan gratuito de Render duerme el servicio tras un rato de inactividad
@@ -190,14 +203,10 @@ a los datos incluidos en `datos/ine_ipc.json`.
 
 ### Frontend en Pages + backend en Render
 
-Si querés el frontend en GitHub Pages y el backend aparte:
-
-1. Publicá el backend en Render.
-2. En `js/config.js` poné la URL del backend, por ejemplo:
-   ```js
-   window.MU_CONFIG = { apiBase: 'https://inventario-multiuso.onrender.com' };
-   ```
-3. Volvé a publicar el frontend. El backend ya permite CORS para este uso.
+La configuración híbrida ya está resuelta: `js/config.js` usa la API de Render
+solo cuando el frontend corre en un dominio `.github.io`. En Render y en local
+sigue usando el mismo origen. Si cambiás la URL del backend, actualizá
+`BACKEND_RENDER` en `js/config.js`. El backend permite CORS para este uso.
 
 ### Actualizar los datos del INE antes de publicar
 
@@ -229,7 +238,7 @@ Mejorado/
 ├── css/
 │   └── estilos.css     # estilos (identidad salvia + impresión)
 └── js/
-    ├── config.js       # URL del backend si el frontend va aparte
+    ├── config.js       # API de Render automática en GitHub Pages
     ├── ine_ipc.js      # window.INE_IPC (generado por scraper.py)
     ├── datos.js        # catálogo inicial doméstico y mapeo → INE
     ├── nucleo.js       # núcleo MU: almacenamiento, modo, utilidades

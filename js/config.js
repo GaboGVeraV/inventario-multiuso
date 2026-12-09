@@ -1,12 +1,15 @@
 /* Configuración de despliegue.
  *
- * - Si el frontend y el backend se sirven juntos (Render, VPS, local),
- *   dejar apiBase vacío: la app usa /api/ine/ipc del mismo origen.
- * - Si el frontend está en GitHub Pages y el backend en otro dominio,
- *   poner aquí la URL del backend, por ejemplo:
- *     apiBase: 'https://inventario-multiuso.onrender.com'
- *   El backend permite CORS para este uso.
+ * - Render o local: el frontend y el backend comparten origen. apiBase queda
+ *   vacío y la app usa /api/ine/ipc del mismo dominio.
+ * - GitHub Pages: el frontend es estático y la API vive en Render. Se detecta
+ *   el dominio .github.io y se usa BACKEND_RENDER; el backend permite CORS.
+ * - Si cambiás la URL del servicio de Render, actualizá BACKEND_RENDER.
  */
-window.MU_CONFIG = {
-  apiBase: ''
-};
+(function () {
+  var BACKEND_RENDER = 'https://inventario-multiuso.onrender.com';
+  var esGitHubPages = /\.github\.io$/i.test(window.location.hostname);
+  window.MU_CONFIG = {
+    apiBase: esGitHubPages ? BACKEND_RENDER : ''
+  };
+})();
